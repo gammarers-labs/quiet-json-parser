@@ -1,4 +1,9 @@
 import { composeReplacer, type QuietStringifyReplacer } from './core/compose-replacer';
+import { QuietJsonParserUnsafeKeyError } from './core/errors';
+import {
+  resolveUnsafeKeyActions,
+  type QuietJsonUnsafeKeyAction,
+} from './core/omit-unsafe';
 import { invokeOnError, type QuietJsonParserOnError } from './core/on-error';
 
 export type { QuietStringifyReplacer };
@@ -19,14 +24,25 @@ export interface QuietStringifyOptions {
    */
   readonly space?: number | string;
   /**
-   * Called after unsafe keys are dropped.
+   * Called after unsafe-key actions run.
    * A function matches `JSON.stringify`: `this` is the holder, and `toJSON` runs first,
    * so a `Date` is already an ISO string. A `BigInt` can be converted here.
    * An array lists object keys to keep. Array elements are still serialized.
-   * Unsafe keys are dropped even when the function returns them or the array lists them.
+   * Omitted unsafe keys stay dropped even when the function returns them or the array lists them.
    * Object key order stays the object's own order.
    */
   readonly replacer?: QuietStringifyReplacer;
+  /**
+   * Action for `__proto__` and `prototype`.
+   * `omit` drops the key. `ignore` keeps it. `error` throws {@link QuietJsonParserUnsafeKeyError}.
+   */
+  readonly protoAction?: QuietJsonUnsafeKeyAction;
+  /**
+   * Action for `constructor` when its value is an object that contains `prototype`.
+   * `omit` drops the key. `ignore` keeps it. `error` throws {@link QuietJsonParserUnsafeKeyError}.
+   * A `constructor` value that is not that shape is kept.
+   */
+  readonly constructorAction?: QuietJsonUnsafeKeyAction;
   /**
    * Called with the caught error when `JSON.stringify` throws, including a throwing `replacer` or `toJSON`.
    * Not called when the result is not a string.
@@ -68,6 +84,8 @@ type QuietStringifyOverload = {
    * @param value - Value to serialize
    * @param options - Stringify options including `fallback`
    * @returns The JSON string, or `fallback`
+   * @throws {@link QuietJsonParserOptionsError} when `protoAction` or `constructorAction` is invalid
+   * @throws {@link QuietJsonParserUnsafeKeyError} when `protoAction` or `constructorAction` is `error` and a matching key is found
    */
   (value: unknown, options: QuietStringifyOptions): string;
   /**
@@ -75,8 +93,10 @@ type QuietStringifyOverload = {
    *
    * @param value - Value to serialize
    * @param fallback - Value returned when serialization fails or yields a non-string
-   * @param onErrorOrOptions - Optional `onError` callback, or options with `space`, `replacer`, and `onError`
+   * @param onErrorOrOptions - Optional `onError` callback, or options with `space`, `replacer`, unsafe-key actions, and `onError`
    * @returns The JSON string, or `fallback`
+   * @throws {@link QuietJsonParserOptionsError} when `protoAction` or `constructorAction` is invalid
+   * @throws {@link QuietJsonParserUnsafeKeyError} when `protoAction` or `constructorAction` is `error` and a matching key is found
    */
   (
     value: unknown,
@@ -86,33 +106,53 @@ type QuietStringifyOverload = {
 };
 
 /**
- * Stringifies a value while omitting prototype-pollution-prone keys
+ * Stringifies a value while handling prototype-pollution-prone keys
  * (`__proto__`, `prototype`, and `constructor` only when it contains `prototype`).
- * `space` and `replacer` are applied with `JSON.stringify` after those keys are dropped.
+ * `protoAction` and `constructorAction` choose `error`, `omit`, or `ignore`. The default is `omit`.
+ * `space` and `replacer` are applied with `JSON.stringify` after those actions run.
  * Returns `fallback` when the value cannot be serialized (circular refs, BigInt,
  * throwing `toJSON`, a throwing `replacer`, or a result that is not a string such as `undefined`).
  * A non-string result does not call `onError`. A throw from `onError` is swallowed.
  *
  * Prefer {@link QuietStringifyOptions} so the API can grow without new positional parameters.
  * The positional `(value, fallback, onErrorOrOptions?)` form remains supported.
+ *
+ * @throws {@link QuietJsonParserOptionsError} when `protoAction` or `constructorAction` is invalid
+ * @throws {@link QuietJsonParserUnsafeKeyError} when `protoAction` or `constructorAction` is `error` and a matching key is found
  */
 export const quietStringify: QuietStringifyOverload = (
   value: unknown,
   fallbackOrOptions: string | QuietStringifyOptions,
   onErrorOrOptions?: QuietJsonParserOnError | QuietStringifyExtraOptions,
 ): string => {
-  const { fallback, onError: reportError, space, replacer } = toStringifyOptions(
+  const {
+    fallback,
+    onError: reportError,
+    space,
+    replacer,
+    protoAction,
+    constructorAction,
+  } = toStringifyOptions(
     fallbackOrOptions,
     onErrorOrOptions,
   );
+  const unsafeKeyActions = resolveUnsafeKeyActions({ protoAction, constructorAction });
 
   try {
-    const json: unknown = JSON.stringify(value, composeReplacer(replacer), space);
+    const json: unknown = JSON.stringify(
+      value,
+      composeReplacer(replacer, unsafeKeyActions),
+      space,
+    );
     if (typeof json !== 'string') {
       return fallback;
     }
     return json;
   } catch (error) {
+    // `error` is an opted-in detection. Do not hide it behind fallback or onError.
+    if (error instanceof QuietJsonParserUnsafeKeyError) {
+      throw error;
+    }
     invokeOnError(reportError, error);
     return fallback;
   }

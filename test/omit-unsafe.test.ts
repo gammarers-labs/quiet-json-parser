@@ -1,4 +1,9 @@
-import { omitUnsafeDeep, omitUnsafeKey } from '../src/core/omit-unsafe';
+import { QuietJsonParserUnsafeKeyError } from '../src/core/errors';
+import {
+  omitUnsafeDeep,
+  omitUnsafeKey,
+  resolveUnsafeKeyActions,
+} from '../src/core/omit-unsafe';
 
 describe('omitUnsafeKey', () => {
   const keptObject = { x: 1 };
@@ -105,4 +110,58 @@ describe('omitUnsafeDeep', () => {
       expect(omitUnsafeDeep(input)).toEqual(expected);
     },
   );
+
+  it('should keep unsafe keys when protoAction and constructorAction are ignore', () => {
+    const input = JSON.parse(
+      '{"keep":true,"__proto__":{"polluted":true},"prototype":{"x":1},"constructor":{"prototype":{"y":2}}}',
+    );
+    const sanitized = omitUnsafeDeep(
+      input,
+      resolveUnsafeKeyActions({ protoAction: 'ignore', constructorAction: 'ignore' }),
+    ) as Record<string, unknown>;
+
+    expect(sanitized.keep).toBe(true);
+    expect(Object.prototype.hasOwnProperty.call(sanitized, '__proto__')).toBe(true);
+    expect(sanitized.prototype).toEqual({ x: 1 });
+    expect(sanitized.constructor).toEqual({ prototype: { y: 2 } });
+    expect(Object.getPrototypeOf(sanitized)).toBe(Object.prototype);
+  });
+
+  it('should throw QuietJsonParserUnsafeKeyError when protoAction is error', () => {
+    const input = JSON.parse('{"__proto__":{"polluted":true}}');
+
+    expect(() => omitUnsafeDeep(
+      input,
+      resolveUnsafeKeyActions({ protoAction: 'error' }),
+    )).toThrow(QuietJsonParserUnsafeKeyError);
+  });
+
+  it('should throw QuietJsonParserUnsafeKeyError when constructorAction is error', () => {
+    const input = JSON.parse('{"constructor":{"prototype":{"y":2}}}');
+
+    expect(() => omitUnsafeDeep(
+      input,
+      resolveUnsafeKeyActions({ constructorAction: 'error' }),
+    )).toThrow(QuietJsonParserUnsafeKeyError);
+  });
+});
+
+describe('resolveUnsafeKeyActions', () => {
+  it('should default omitted actions to omit', () => {
+    expect(resolveUnsafeKeyActions({})).toEqual({
+      protoAction: 'omit',
+      constructorAction: 'omit',
+    });
+  });
+
+  it.each([
+    [{ protoAction: 'remove' }, 'Invalid unsafe key actions: protoAction must be error, omit, or ignore.'],
+    [{ constructorAction: 'drop' }, 'Invalid unsafe key actions: constructorAction must be error, omit, or ignore.'],
+    [
+      { protoAction: 'remove', constructorAction: 'drop' },
+      'Invalid unsafe key actions: protoAction must be error, omit, or ignore, constructorAction must be error, omit, or ignore.',
+    ],
+  ])('should reject %j', (options, message) => {
+    expect(() => resolveUnsafeKeyActions(options)).toThrow(message);
+  });
 });

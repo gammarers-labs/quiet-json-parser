@@ -1,4 +1,6 @@
 import { composeReplacer } from '../src/core/compose-replacer';
+import { QuietJsonParserUnsafeKeyError } from '../src/core/errors';
+import { resolveUnsafeKeyActions } from '../src/core/omit-unsafe';
 
 describe('composeReplacer', () => {
   it('should only drop unsafe keys when replacer is omitted', () => {
@@ -57,5 +59,26 @@ describe('composeReplacer', () => {
     });
     expect(JSON.stringify([1, { a: 1, b: 2 }], composeReplacer([]))).toBe('[1,{}]');
     expect(JSON.stringify(1, composeReplacer(['a']))).toBe('1');
+  });
+
+  it('should call the user replacer for unsafe keys when the action is ignore', () => {
+    const user = jest.fn((_key: string, value: unknown) => value);
+    const visit = composeReplacer(
+      user,
+      resolveUnsafeKeyActions({ protoAction: 'ignore' }),
+    );
+    const prototype = { x: 1 };
+
+    expect(visit.call({}, 'prototype', prototype)).toBe(prototype);
+    expect(user).toHaveBeenCalledTimes(1);
+  });
+
+  it('should throw when the unsafe key action is error', () => {
+    const visit = composeReplacer(
+      undefined,
+      resolveUnsafeKeyActions({ protoAction: 'error' }),
+    );
+
+    expect(() => visit.call({}, 'prototype', { x: 1 })).toThrow(QuietJsonParserUnsafeKeyError);
   });
 });

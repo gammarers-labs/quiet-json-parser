@@ -47,18 +47,36 @@ export class QuietJsonParserMaxDepthError extends QuietJsonParserError {
 }
 
 /**
- * Thrown when `maxDepth` or `maxBytes` is set to a value that is not a non-negative integer.
- * `quietParse` does not catch this error and does not pass it to `onError`.
+ * Thrown when `maxDepth` or `maxBytes` is set to a value that is not a non-negative integer,
+ * or when `protoAction` or `constructorAction` is not `error`, `omit`, or `ignore`.
+ * `quietParse` and `quietStringify` do not catch this error and do not pass it to `onError`.
  */
 export class QuietJsonParserOptionsError extends QuietJsonParserError {
   override readonly name: string = 'QuietJsonParserOptionsError';
 
   /**
-   * @param message - Which configured limits are invalid
+   * @param message - Which configured options are invalid
    */
   constructor(message: string) {
     super(message);
     Object.setPrototypeOf(this, QuietJsonParserOptionsError.prototype);
+  }
+}
+
+/**
+ * Thrown when `protoAction` or `constructorAction` is `error` and a matching unsafe key is found.
+ * The message names the key and does not include its value.
+ * `quietParse` and `quietStringify` do not catch this error and do not pass it to `onError`.
+ */
+export class QuietJsonParserUnsafeKeyError extends QuietJsonParserError {
+  override readonly name: string = 'QuietJsonParserUnsafeKeyError';
+
+  /**
+   * @param key - Unsafe property name that was found
+   */
+  constructor(key: string) {
+    super(`JSON contains unsafe key "${key}".`);
+    Object.setPrototypeOf(this, QuietJsonParserUnsafeKeyError.prototype);
   }
 }
 
