@@ -16,7 +16,7 @@ const project = new ProjenTypeScriptProject({
   releaseToNpm: true,
   npmTrustedPublishing: true,
   devDeps: [
-    '@gammarers/projen-projects@^0.8.1',
+    '@gammarers/projen-projects@^0.9.2',
   ],
 });
 project.synth();
