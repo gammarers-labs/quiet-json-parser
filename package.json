@@ -50,6 +50,15 @@
     "ts-node": "^10.9.2",
     "typescript": "6.0.x"
   },
+  "keywords": [
+    "fallback",
+    "json",
+    "json-parse",
+    "json-stringify",
+    "prototype-pollution",
+    "typescript",
+    "validation"
+  ],
   "engines": {
     "node": ">= 20.0.0"
   },
