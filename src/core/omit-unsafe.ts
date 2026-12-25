@@ -75,15 +75,12 @@ const isUnsafeConstructorValue = (value: unknown): boolean => {
 };
 
 /**
- * True when an action is omitted or is `error`, `omit`, or `ignore`.
+ * True when an action is `error`, `omit`, or `ignore`.
  *
- * @param value - Raw `protoAction` or `constructorAction`
- * @returns Whether the option may be applied
+ * @param value - Raw `protoAction` or `constructorAction` after defaults
+ * @returns Whether the value is a valid action
  */
-const isOptionalUnsafeKeyAction = (value: unknown): boolean => {
-  if (value === undefined) {
-    return true;
-  }
+const isUnsafeKeyAction = (value: unknown): value is QuietJsonUnsafeKeyAction => {
   return value === UNSAFE_KEY_ACTION.ERROR
     || value === UNSAFE_KEY_ACTION.OMIT
     || value === UNSAFE_KEY_ACTION.IGNORE;
@@ -113,26 +110,28 @@ const invalidUnsafeKeyActionsMessage = (
 export const resolveUnsafeKeyActions = (
   options: QuietJsonUnsafeKeyActionOptions,
 ): ResolvedUnsafeKeyActions => {
-  const fields: InvalidUnsafeKeyActionField[] = [];
-  if (!isOptionalUnsafeKeyAction(options.protoAction)) {
-    fields.push('protoAction');
-  }
-  if (!isOptionalUnsafeKeyAction(options.constructorAction)) {
-    fields.push('constructorAction');
-  }
+  const protoAction = options.protoAction === undefined
+    ? DEFAULT_UNSAFE_KEY_ACTIONS.protoAction
+    : options.protoAction;
+  const constructorAction = options.constructorAction === undefined
+    ? DEFAULT_UNSAFE_KEY_ACTIONS.constructorAction
+    : options.constructorAction;
 
   // A bad action is a caller bug. Swallowing it as a parse or stringify failure would hide a disabled guard.
-  if (fields.length > 0) {
+  if (!isUnsafeKeyAction(protoAction) || !isUnsafeKeyAction(constructorAction)) {
+    const fields: InvalidUnsafeKeyActionField[] = [];
+    if (!isUnsafeKeyAction(protoAction)) {
+      fields.push('protoAction');
+    }
+    if (!isUnsafeKeyAction(constructorAction)) {
+      fields.push('constructorAction');
+    }
     throw new QuietJsonParserOptionsError(invalidUnsafeKeyActionsMessage(fields));
   }
 
   return {
-    protoAction: options.protoAction === undefined
-      ? DEFAULT_UNSAFE_KEY_ACTIONS.protoAction
-      : options.protoAction as QuietJsonUnsafeKeyAction,
-    constructorAction: options.constructorAction === undefined
-      ? DEFAULT_UNSAFE_KEY_ACTIONS.constructorAction
-      : options.constructorAction as QuietJsonUnsafeKeyAction,
+    protoAction,
+    constructorAction,
   };
 };
 
