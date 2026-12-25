@@ -29,10 +29,10 @@ const INVALID_MAX_BYTES = 'maxBytes must be a non-negative integer';
 
 type InvalidLimitField = 'maxDepth' | 'maxBytes';
 
-const INVALID_LIMIT_REASON: Record<InvalidLimitField, string> = {
+const INVALID_LIMIT_REASON = Object.freeze({
   maxDepth: INVALID_MAX_DEPTH,
   maxBytes: INVALID_MAX_BYTES,
-};
+} as const);
 
 /**
  * True when a limit is omitted or is a non-negative integer.

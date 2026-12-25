@@ -46,10 +46,10 @@ const INVALID_CONSTRUCTOR_ACTION = 'constructorAction must be error, omit, or ig
 
 type InvalidUnsafeKeyActionField = 'protoAction' | 'constructorAction';
 
-const INVALID_UNSAFE_KEY_ACTION_REASON: Record<InvalidUnsafeKeyActionField, string> = {
+const INVALID_UNSAFE_KEY_ACTION_REASON = Object.freeze({
   protoAction: INVALID_PROTO_ACTION,
   constructorAction: INVALID_CONSTRUCTOR_ACTION,
-};
+} as const);
 
 /**
  * True when the value is a non-null object that is not an array.
