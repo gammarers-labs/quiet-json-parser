@@ -179,12 +179,12 @@ quietStringify(circular, '{}', (error) => {
 
 | Option | Type | Description |
 | --- | --- | --- |
-| `fallback` | `T` | Value returned when input is missing/empty, a limit is exceeded, parsing fails, or `validate` rejects the value. |
+| `fallback` | `T` | Value returned when input is missing/empty, a limit is exceeded, parsing fails, `validate` rejects the value, or `onError` throws. |
 | `maxBytes` | `number` (optional) | Maximum UTF-8 byte length of `jsonString`. Checked before `JSON.parse`. When the text is larger, parsing is skipped, `onError` receives `QuietJsonParserMaxBytesError`, and the function returns `fallback`. Omit for no size limit. Not applied to nullish or empty input. |
 | `maxDepth` | `number` (optional) | Maximum nesting of objects and arrays. A primitive is depth 0. `{}` and `[]` are depth 1. Braces inside strings do not count. Checked before `JSON.parse`. When nesting is deeper, parsing is skipped, `onError` receives `QuietJsonParserMaxDepthError`, and the function returns `fallback`. The reported depth is the first level past the limit. Omit for no depth limit. Not applied to nullish or empty input. |
 | `reviver` | `QuietParseReviver` (optional) | Passed to `JSON.parse`. Return `undefined` to drop a property. `this` is the holder. Unsafe keys are removed after the reviver returns, so the reviver may see them and `validate` does not. A throw is passed to `onError` and the function returns `fallback`. |
 | `validate` | `QuietParseValidate<T>` (optional) | Type guard or predicate run on the sanitized parse result. Schema libraries can wrap `safeParse`. On `false`, `onError` receives `QuietJsonParserValidateError` and the function returns `fallback`. If the function throws, the thrown value is passed to `onError`. Not called for nullish/empty input, `JSON.parse` or `reviver` failures, or limit failures. |
-| `onError` | `QuietJsonParserOnError` (optional) | Called with `QuietJsonParserMaxBytesError` or `QuietJsonParserMaxDepthError` when a limit is exceeded, when `JSON.parse` or `reviver` throws, when `validate` throws, or with `QuietJsonParserValidateError` when `validate` returns `false`. Not called for nullish or empty input. Not called when `quietParse` throws `QuietJsonParserOptionsError`. |
+| `onError` | `QuietJsonParserOnError` (optional) | Called with `QuietJsonParserMaxBytesError` or `QuietJsonParserMaxDepthError` when a limit is exceeded, when `JSON.parse` or `reviver` throws, when `validate` throws, or with `QuietJsonParserValidateError` when `validate` returns `false`. Not called for nullish or empty input. Not called when `quietParse` throws `QuietJsonParserOptionsError`. If this callback throws, the throw is swallowed and `fallback` is still returned. |
 
 `quietParse(jsonString, fallback, onErrorOrOptions?)` remains supported. The third argument may be an `onError` callback or `{ validate?, onError?, maxDepth?, maxBytes?, reviver? }` (`QuietParseExtraOptions`).
 
@@ -203,10 +203,10 @@ Returns the parsed value as `T`, or `fallback`. Runtime shape is checked only wh
 
 | Option | Type | Description |
 | --- | --- | --- |
-| `fallback` | `string` | Value returned when serialization throws or yields a non-string (`undefined`, functions, symbols). |
+| `fallback` | `string` | Value returned when serialization throws, yields a non-string (`undefined`, functions, symbols), or `onError` throws. |
 | `space` | `number \| string` (optional) | Indent passed through to `JSON.stringify`. A number is that many spaces. A string is the indent text. At most 10 characters are kept. Omit for one line. |
 | `replacer` | `QuietStringifyReplacer` (optional) | Function or key array applied after unsafe keys are dropped. A function is called with `this` set to the holder, after `toJSON`, so a `Date` is already an ISO string and a `BigInt` can be converted here. An array keeps those keys on objects, in the object's own order. Array elements are kept. Unsafe keys are dropped even if the function would return them or the array lists them. |
-| `onError` | `QuietJsonParserOnError` (optional) | Called with the caught error when `JSON.stringify` throws, including a throwing `replacer` or `toJSON`. Not called when the result is not a string. |
+| `onError` | `QuietJsonParserOnError` (optional) | Called with the caught error when `JSON.stringify` throws, including a throwing `replacer` or `toJSON`. Not called when the result is not a string. If this callback throws, the throw is swallowed and `fallback` is still returned. |
 
 `quietStringify(value, fallback, onErrorOrOptions?)` remains supported. The third argument may be an `onError` callback or `{ space?, replacer?, onError? }` (`QuietStringifyExtraOptions`).
 

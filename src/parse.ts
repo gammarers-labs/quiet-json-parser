@@ -1,7 +1,7 @@
 import { QuietJsonParserValidateError } from './core/errors';
 import { ensureJsonWithinLimits, ensureParseLimitOptions } from './core/json-limits';
 import { omitUnsafeDeep } from './core/omit-unsafe';
-import type { QuietJsonParserOnError } from './core/on-error';
+import { invokeOnError, type QuietJsonParserOnError } from './core/on-error';
 
 /**
  * Runtime check for a parsed JSON value.
@@ -70,6 +70,7 @@ export interface QuietParseOptions<T> {
    * Called when a size or depth limit is exceeded, when `JSON.parse` or `reviver` throws, when `validate` throws,
    * or when `validate` returns `false`. Not called for nullish or empty input.
    * Not called when `maxDepth` or `maxBytes` is not a non-negative integer.
+   * A throw from this callback is swallowed, and `fallback` is still returned.
    * See {@link QuietJsonParserOnError}.
    */
   readonly onError?: QuietJsonParserOnError;
@@ -150,7 +151,8 @@ type QuietParseOverload = {
  * Parses a JSON string while omitting prototype-pollution-prone keys
  * (`__proto__`, `prototype`, and `constructor` only when it contains `prototype`).
  * Returns `fallback` when the input is nullish/empty, a size or depth limit is exceeded,
- * parsing fails, or `validate` rejects the parsed value. `maxBytes` and `maxDepth`, when set,
+ * parsing fails, or `validate` rejects the parsed value. A throw from `onError` is swallowed.
+ * `maxBytes` and `maxDepth`, when set,
  * are enforced before `JSON.parse`. An optional `reviver` is passed to `JSON.parse`, and unsafe keys
  * are removed from its result before `validate`. Shape is checked at runtime only when `validate` is set.
  *
@@ -182,7 +184,7 @@ export const quietParse: QuietParseOverload = <T>(
     const parsed: unknown = JSON.parse(jsonString, reviver);
     sanitized = omitUnsafeDeep(parsed);
   } catch (error) {
-    onError?.(error);
+    invokeOnError(onError, error);
     return fallback;
   }
 
@@ -196,11 +198,11 @@ export const quietParse: QuietParseOverload = <T>(
       return sanitized as T;
     }
   } catch (error) {
-    onError?.(error);
+    invokeOnError(onError, error);
     return fallback;
   }
 
   // Shape mismatch is not an exception; report it through onError and use fallback.
-  onError?.(new QuietJsonParserValidateError());
+  invokeOnError(onError, new QuietJsonParserValidateError());
   return fallback;
 };

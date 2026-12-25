@@ -1,5 +1,5 @@
 import { composeReplacer, type QuietStringifyReplacer } from './core/compose-replacer';
-import type { QuietJsonParserOnError } from './core/on-error';
+import { invokeOnError, type QuietJsonParserOnError } from './core/on-error';
 
 export type { QuietStringifyReplacer };
 
@@ -30,6 +30,7 @@ export interface QuietStringifyOptions {
   /**
    * Called with the caught error when `JSON.stringify` throws, including a throwing `replacer` or `toJSON`.
    * Not called when the result is not a string.
+   * A throw from this callback is swallowed, and `fallback` is still returned.
    * See {@link QuietJsonParserOnError}.
    */
   readonly onError?: QuietJsonParserOnError;
@@ -90,6 +91,7 @@ type QuietStringifyOverload = {
  * `space` and `replacer` are applied with `JSON.stringify` after those keys are dropped.
  * Returns `fallback` when the value cannot be serialized (circular refs, BigInt,
  * throwing `toJSON`, a throwing `replacer`, or a result that is not a string such as `undefined`).
+ * A non-string result does not call `onError`. A throw from `onError` is swallowed.
  *
  * Prefer {@link QuietStringifyOptions} so the API can grow without new positional parameters.
  * The positional `(value, fallback, onErrorOrOptions?)` form remains supported.
@@ -111,7 +113,7 @@ export const quietStringify: QuietStringifyOverload = (
     }
     return json;
   } catch (error) {
-    reportError?.(error);
+    invokeOnError(reportError, error);
     return fallback;
   }
 };
