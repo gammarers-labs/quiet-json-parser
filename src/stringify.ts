@@ -14,7 +14,7 @@ export type { QuietStringifyReplacer };
  */
 export interface QuietStringifyOptions {
   /**
-   * Value returned when serialization throws or yields a non-string.
+   * Value returned when serialization throws, yields a non-string, or `onError` throws.
    */
   readonly fallback: string;
   /**
@@ -46,6 +46,7 @@ export interface QuietStringifyOptions {
   /**
    * Called with the caught error when `JSON.stringify` throws, including a throwing `replacer` or `toJSON`.
    * Not called when the result is not a string.
+   * Not called when `protoAction` or `constructorAction` is invalid, or when an unsafe-key action throws.
    * A throw from this callback is swallowed, and `fallback` is still returned.
    * See {@link QuietJsonParserOnError}.
    */
@@ -84,7 +85,7 @@ type QuietStringifyOverload = {
    * @param value - Value to serialize
    * @param options - Stringify options including `fallback`
    * @returns The JSON string, or `fallback`
-   * @throws {@link QuietJsonParserOptionsError} when `protoAction` or `constructorAction` is invalid
+   * @throws {@link ./core/errors.QuietJsonParserOptionsError} when `protoAction` or `constructorAction` is invalid
    * @throws {@link QuietJsonParserUnsafeKeyError} when `protoAction` or `constructorAction` is `error` and a matching key is found
    */
   (value: unknown, options: QuietStringifyOptions): string;
@@ -92,10 +93,10 @@ type QuietStringifyOverload = {
    * Stringifies a value with a positional `fallback` (and optional `onError` or extra options).
    *
    * @param value - Value to serialize
-   * @param fallback - Value returned when serialization fails or yields a non-string
+   * @param fallback - Value returned when serialization fails, yields a non-string, or `onError` throws
    * @param onErrorOrOptions - Optional `onError` callback, or options with `space`, `replacer`, unsafe-key actions, and `onError`
    * @returns The JSON string, or `fallback`
-   * @throws {@link QuietJsonParserOptionsError} when `protoAction` or `constructorAction` is invalid
+   * @throws {@link ./core/errors.QuietJsonParserOptionsError} when `protoAction` or `constructorAction` is invalid
    * @throws {@link QuietJsonParserUnsafeKeyError} when `protoAction` or `constructorAction` is `error` and a matching key is found
    */
   (
@@ -117,7 +118,7 @@ type QuietStringifyOverload = {
  * Prefer {@link QuietStringifyOptions} so the API can grow without new positional parameters.
  * The positional `(value, fallback, onErrorOrOptions?)` form remains supported.
  *
- * @throws {@link QuietJsonParserOptionsError} when `protoAction` or `constructorAction` is invalid
+ * @throws {@link ./core/errors.QuietJsonParserOptionsError} when `protoAction` or `constructorAction` is invalid
  * @throws {@link QuietJsonParserUnsafeKeyError} when `protoAction` or `constructorAction` is `error` and a matching key is found
  */
 export const quietStringify: QuietStringifyOverload = (

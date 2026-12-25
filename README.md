@@ -16,7 +16,7 @@ A small helper to parse and stringify JSON safely by handling keys commonly used
 - Optional `maxBytes` and `maxDepth` checks before parse, so oversized or deeply nested input returns `fallback` without parsing
 - Options objects (`QuietParseOptions` / `QuietStringifyOptions`) as the preferred API, with room to grow
 - Optional `onError` callback for limit failures, parse failures, and stringify failures
-- Optional `reviver` for `quietParse`, passed to `JSON.parse` before unsafe keys are removed
+- Optional `reviver` for `quietParse`, passed to `JSON.parse`; unsafe-key actions run on the value it returns
 - Optional `validate` for `quietParse` (type guard or predicate); mismatch returns `fallback`
 - TypeScript generics; runtime shape is checked only when `validate` is provided
 - Positional `(value, fallback, onErrorOrOptions?)` overloads remain available for compatibility

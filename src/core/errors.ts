@@ -13,7 +13,7 @@ export abstract class QuietJsonParserError extends Error {
 const VALIDATE_MISMATCH_MESSAGE = 'Parsed JSON did not match the expected shape';
 
 /**
- * Passed to {@link QuietJsonParserOnError} when JSON text is longer than `maxBytes`.
+ * Passed to {@link ./on-error.QuietJsonParserOnError} when JSON text is longer than `maxBytes`.
  * The message includes the UTF-8 size and the limit, not the text.
  */
 export class QuietJsonParserMaxBytesError extends QuietJsonParserError {
@@ -30,7 +30,7 @@ export class QuietJsonParserMaxBytesError extends QuietJsonParserError {
 }
 
 /**
- * Passed to {@link QuietJsonParserOnError} when JSON nesting is deeper than `maxDepth`.
+ * Passed to {@link ./on-error.QuietJsonParserOnError} when JSON nesting is deeper than `maxDepth`.
  * `depth` in the message is the first level past the limit. The rest of the text is not scanned.
  */
 export class QuietJsonParserMaxDepthError extends QuietJsonParserError {
@@ -81,7 +81,7 @@ export class QuietJsonParserUnsafeKeyError extends QuietJsonParserError {
 }
 
 /**
- * Passed to {@link QuietJsonParserOnError} when parsed JSON does not match `validate`.
+ * Passed to {@link ./on-error.QuietJsonParserOnError} when parsed JSON does not match `validate`.
  * Does not include the rejected value, to avoid leaking data through logs.
  */
 export class QuietJsonParserValidateError extends QuietJsonParserError {

@@ -36,13 +36,14 @@ export type QuietParseReviver = (this: unknown, key: string, value: unknown) => 
  */
 export interface QuietParseOptions<T> {
   /**
-   * Value returned for missing input, an over-limit payload, parse errors, or validation failure.
+   * Value returned for missing input, an over-limit payload, parse errors, validation failure,
+   * or a throw from `onError`.
    */
   readonly fallback: T;
   /**
    * Maximum UTF-8 byte length of `jsonString`.
    * Checked before `JSON.parse`. Above this size, parsing is skipped,
-   * `onError` receives {@link QuietJsonParserMaxBytesError}, and `fallback` is returned.
+   * `onError` receives {@link ./core/errors.QuietJsonParserMaxBytesError}, and `fallback` is returned.
    * Omit for no size limit. Not applied to nullish or empty input.
    */
   readonly maxBytes?: number;
@@ -51,7 +52,7 @@ export interface QuietParseOptions<T> {
    * A primitive such as `1` has depth 0. `{}` and `{"a":1}` have depth 1.
    * `{"a":{"b":1}}` has depth 2. Braces inside strings do not count.
    * Checked before `JSON.parse`. Above this depth, parsing is skipped,
-   * `onError` receives {@link QuietJsonParserMaxDepthError}, and `fallback` is returned.
+   * `onError` receives {@link ./core/errors.QuietJsonParserMaxDepthError}, and `fallback` is returned.
    * The reported depth is the first level past the limit.
    * Omit for no depth limit. Not applied to nullish or empty input.
    */
@@ -78,13 +79,14 @@ export interface QuietParseOptions<T> {
    * Runtime check run on the sanitized parse result.
    * On `false`, `onError` receives {@link QuietJsonParserValidateError} and `fallback` is returned.
    * If this function throws, the thrown value is passed to `onError`.
-   * Not called when parsing is skipped or when `reviver` throws.
+   * Not called when parsing is skipped, when `reviver` throws, or when an unsafe-key action throws.
    */
   readonly validate?: QuietParseValidate<T>;
   /**
    * Called when a size or depth limit is exceeded, when `JSON.parse` or `reviver` throws, when `validate` throws,
    * or when `validate` returns `false`. Not called for nullish or empty input.
-   * Not called when `maxDepth` or `maxBytes` is not a non-negative integer.
+   * Not called when `maxDepth` or `maxBytes` is not a non-negative integer,
+   * when `protoAction` or `constructorAction` is invalid, or when an unsafe-key action throws.
    * A throw from this callback is swallowed, and `fallback` is still returned.
    * See {@link QuietJsonParserOnError}.
    */
@@ -142,7 +144,7 @@ type QuietParseOverload = {
    * @param jsonString - JSON text to parse, or nullish/empty to skip parsing
    * @param options - Parse options including `fallback`
    * @returns The parsed value as `T`, or `fallback`
-   * @throws {@link QuietJsonParserOptionsError} when `maxDepth` or `maxBytes` is not a non-negative integer,
+   * @throws {@link ./core/errors.QuietJsonParserOptionsError} when `maxDepth` or `maxBytes` is not a non-negative integer,
    * or when `protoAction` or `constructorAction` is invalid
    * @throws {@link QuietJsonParserUnsafeKeyError} when `protoAction` or `constructorAction` is `error` and a matching key is found
    */
@@ -152,10 +154,10 @@ type QuietParseOverload = {
    *
    * @typeParam T - Expected result type
    * @param jsonString - JSON text to parse, or nullish/empty to skip parsing
-   * @param fallback - Value returned for missing input, an over-limit payload, parse errors, or validation failure
+   * @param fallback - Value returned for missing input, an over-limit payload, parse errors, validation failure, or a throw from `onError`
    * @param onErrorOrOptions - Optional `onError` callback, or options with `validate`, limits, `reviver`, unsafe-key actions, and `onError`
    * @returns The parsed value as `T`, or `fallback`
-   * @throws {@link QuietJsonParserOptionsError} when `maxDepth` or `maxBytes` is not a non-negative integer,
+   * @throws {@link ./core/errors.QuietJsonParserOptionsError} when `maxDepth` or `maxBytes` is not a non-negative integer,
    * or when `protoAction` or `constructorAction` is invalid
    * @throws {@link QuietJsonParserUnsafeKeyError} when `protoAction` or `constructorAction` is `error` and a matching key is found
    */
@@ -179,7 +181,7 @@ type QuietParseOverload = {
  * Prefer {@link QuietParseOptions} so the API can grow without new positional parameters.
  * The positional `(jsonString, fallback, onErrorOrOptions?)` form remains supported.
  *
- * @throws {@link QuietJsonParserOptionsError} when `maxDepth` or `maxBytes` is not a non-negative integer,
+ * @throws {@link ./core/errors.QuietJsonParserOptionsError} when `maxDepth` or `maxBytes` is not a non-negative integer,
  * or when `protoAction` or `constructorAction` is invalid
  * @throws {@link QuietJsonParserUnsafeKeyError} when `protoAction` or `constructorAction` is `error` and a matching key is found
  */
