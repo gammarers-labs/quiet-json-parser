@@ -1,4 +1,9 @@
-import { omitUnsafeKey, shouldOmitKey } from './omit-unsafe';
+import {
+  applyUnsafeKeyAction,
+  omitsUnsafeKey,
+  resolveUnsafeKeyActions,
+  type ResolvedUnsafeKeyActions,
+} from './omit-unsafe';
 
 /**
  * `JSON.stringify` replacer function. `this` is the object that holds the property.
@@ -20,6 +25,8 @@ export type QuietStringifyReplacerFn = (
 export type QuietStringifyReplacer =
   | QuietStringifyReplacerFn
   | readonly (string | number)[];
+
+const DEFAULT_UNSAFE_KEY_ACTIONS = resolveUnsafeKeyActions({});
 
 /**
  * String or number entries become allow-list keys. Other entries are ignored, as in `JSON.stringify`.
@@ -81,13 +88,17 @@ const keepsListedProperty = (
 };
 
 /**
- * Array replacer that still drops unsafe keys.
+ * Array replacer that still applies unsafe-key actions.
  * The first call is the root. Each composed function is used for one `JSON.stringify` call.
  *
  * @param allow - Object keys to keep
+ * @param actions - Resolved unsafe-key actions
  * @returns A replacer function
  */
-const allowListReplacer = (allow: ReadonlySet<string>): QuietStringifyReplacerFn => {
+const allowListReplacer = (
+  allow: ReadonlySet<string>,
+  actions: ResolvedUnsafeKeyActions,
+): QuietStringifyReplacerFn => {
   let rootHolder: unknown;
   let hasRootHolder = false;
 
@@ -97,38 +108,45 @@ const allowListReplacer = (allow: ReadonlySet<string>): QuietStringifyReplacerFn
       hasRootHolder = true;
       rootHolder = this;
     }
-    if (shouldOmitKey(key, value)) {
+    const applied = applyUnsafeKeyAction(key, value, actions);
+    if (omitsUnsafeKey(key, value, actions)) {
       return undefined;
     }
     if (keepsListedProperty(this, key, rootHolder, allow)) {
-      return value;
+      return applied;
     }
     return undefined;
   };
 };
 
 /**
- * Replacer that drops unsafe keys before applying the caller's replacer.
- * Unsafe keys are removed first, so a user function or allow-list cannot keep them.
- * With no user replacer, this is {@link omitUnsafeKey}.
+ * Replacer that applies unsafe-key actions before the caller's replacer.
+ * Unsafe keys are handled first, so a user function or allow-list cannot keep an omitted key.
+ * With no user replacer, this only applies the unsafe-key actions.
  *
- * @param replacer - Caller replacer, or `undefined` to only drop unsafe keys
+ * @param replacer - Caller replacer, or `undefined` to only apply unsafe-key actions
+ * @param actions - Resolved unsafe-key actions. Omit for the default `omit` behavior
  * @returns Replacer to pass to `JSON.stringify`
  */
 export const composeReplacer = (
   replacer: QuietStringifyReplacer | undefined,
+  actions: ResolvedUnsafeKeyActions = DEFAULT_UNSAFE_KEY_ACTIONS,
 ): QuietStringifyReplacerFn => {
   if (typeof replacer === 'function') {
     // `JSON.stringify` binds `this` to the holder. An arrow function would drop that binding.
     return function (this: unknown, key: string, value: unknown): unknown {
-      if (shouldOmitKey(key, value)) {
+      const applied = applyUnsafeKeyAction(key, value, actions);
+      if (omitsUnsafeKey(key, value, actions)) {
         return undefined;
       }
-      return replacer.call(this, key, value);
+      return replacer.call(this, key, applied);
     };
   }
   if (Array.isArray(replacer)) {
-    return allowListReplacer(allowListFrom(replacer));
+    return allowListReplacer(allowListFrom(replacer), actions);
   }
-  return omitUnsafeKey;
+  // `JSON.stringify` binds `this` to the holder. An arrow function would drop that binding.
+  return function (this: unknown, key: string, value: unknown): unknown {
+    return applyUnsafeKeyAction(key, value, actions);
+  };
 };

@@ -1,6 +1,6 @@
 {
   "name": "quiet-json-parser",
-  "description": "Parse and stringify JSON safely by omitting prototype-pollution keys, with fallbacks and optional runtime validation.",
+  "description": "Parse and stringify JSON safely by handling keys commonly used for prototype pollution, with fallbacks and optional runtime validation.",
   "repository": {
     "type": "git",
     "url": "https://github.com/gammarers-labs/quiet-json-parser.git"
@@ -32,7 +32,7 @@
     "organization": false
   },
   "devDependencies": {
-    "@gammarers/projen-projects": "^0.8.1",
+    "@gammarers/projen-projects": "^0.9.2",
     "@stylistic/eslint-plugin": "^2",
     "@types/jest": "^30.0.0",
     "@types/node": "^20",
@@ -50,6 +50,15 @@
     "ts-node": "^10.9.2",
     "typescript": "6.0.x"
   },
+  "keywords": [
+    "fallback",
+    "json",
+    "json-parse",
+    "json-stringify",
+    "prototype-pollution",
+    "typescript",
+    "validation"
+  ],
   "engines": {
     "node": ">= 20.0.0"
   },

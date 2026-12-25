@@ -228,6 +228,29 @@ describe('quietParse', () => {
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0][0]).toBeInstanceOf(SyntaxError);
   });
+
+  it('should return fallback when onError throws after a parse failure', () => {
+    const onError = jest.fn(() => {
+      throw new Error('onError failed');
+    });
+
+    expect(quietParse('{', configFallback, onError)).toBe(configFallback);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('should return fallback when onError throws after validate fails', () => {
+    const onError = jest.fn(() => {
+      throw new Error('onError failed');
+    });
+
+    expect(
+      quietParse('{"name":"ada"}', configFallback, {
+        validate: isConfig,
+        onError,
+      }),
+    ).toBe(configFallback);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('QuietJsonParserValidateError', () => {
@@ -333,5 +356,16 @@ describe('quietStringify', () => {
     expect(quietStringify({ name: 'ada' }, { fallback: '{}' })).toBe(
       '{"name":"ada"}',
     );
+  });
+
+  it('should return fallback when onError throws after stringify throws', () => {
+    const circular: Record<string, unknown> = { name: 'ada' };
+    circular.self = circular;
+    const onError = jest.fn(() => {
+      throw new Error('onError failed');
+    });
+
+    expect(quietStringify(circular, '{"ok":false}', onError)).toBe('{"ok":false}');
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 });
